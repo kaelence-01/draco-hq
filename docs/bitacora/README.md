@@ -126,6 +126,7 @@ Sin entradas: se hizo antes de que existiera la bitácora.
 | [079](./fase-7/079-pegar-en-campos.md) | Pegar en los campos de la TUI | `fix/pegar-en-campos` | 2026-11-23 | Lo pegado llega como `tea.PasteMsg` y los campos propios lo perdían; interfaz opcional `paster` en el marco: hash a mano (de una línea de `git log --oneline` toma el hash), filtros `/`, barra de comandos y ruta de Exportar, en una línea |
 | [080](./fase-7/080-buscar-commits.md) | Buscar commits | `feature/buscar-commits` | 2026-11-23 | `ChangeSource.Commits(CommitQuery)` e `Identity`; en Commits, `/` busca por hash, mensaje, autor, correo y fecha y agrega un hash (sin `h`); `m` solo los míos; `a` todas las ramas; páginas de 100 con `↓`; sugeridos `★` que mencionan la tarea, los propios ya marcados |
 | [081](./fase-7/081-salir-y-otro-documento.md) | Salir con q y otro documento al publicar | `feature/salir-y-otro-documento` | 2026-11-23 | `q` sale desde cualquier pantalla que no la capture (no mientras se escribe, publica o borra); `n` tras publicar abre Generar vacío con el proyecto usado (`docAbout.again`) |
+| [082](./fase-7/082-docs-en.md) | README y guía de usuario en inglés | `docs/docs-en` | 2026-11-29 | Solo inglés, sin copia en español; `docs/guia-usuario.md` pasa a `docs/user-guide.md`; la interfaz sigue en español, así que la guía la cita tal cual con su traducción. El resto de `docs/` sigue en español |
 
 ## Formato de cada entrada
 

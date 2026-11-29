@@ -104,7 +104,7 @@ internal/
 scripts/       install.sh / install.ps1 (instalación con un comando, verifican
                checksums.txt), release.sh, promote.sh
 docs/
-  guia-usuario.md            Guía de usuario (pública; se mantiene al día)
+  user-guide.md              Guía de usuario, en inglés (pública; se mantiene al día)
   roadmap.md                 Visión, fases, estado y decisiones
   arquitectura/proveedores.md    Puertos, adaptadores y plantillas (diseño)
   arquitectura/tui.md            Modo visual: pantallas, modelo y tests (diseño)
@@ -253,6 +253,10 @@ en gtt, sin Cobra.
 
 - Interfaz y mensajes al usuario: **español**. Internacionalizar está pendiente
   de decisión (roadmap).
+- Documentación pública (`README.md` y `docs/user-guide.md`): **inglés**. Cita
+  los textos de la interfaz tal como salen en pantalla, en español, con su
+  traducción la primera vez: **Configuración** (Settings). El resto de `docs/`
+  (roadmap, arquitectura, bitácora, seguridad) sigue en español.
 - Código, identificadores y comentarios: **inglés**, como en gtt. Los mensajes
   de los tests están en español.
 
@@ -290,7 +294,7 @@ main ── develop ── feature/<tema>   (PR → develop, nunca a main)
   fusionadas no se reescriben.
 - La historia y el porqué de las decisiones van a la bitácora, **no a
   comentarios del código**: comentarios mínimos (ver `estandares-desarrollo`).
-- **La guía de usuario (`docs/guia-usuario.md`) se actualiza en el mismo
+- **La guía de usuario (`docs/user-guide.md`) se actualiza en el mismo
   commit** que cambia lo que el usuario ve: un comando, un flag, una pantalla,
   una tecla, un mensaje que cita, la instalación o la config. `make check`
   avisa si cambian `cmd/`, `internal/tui/`, `internal/config/` o

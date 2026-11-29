@@ -32,7 +32,7 @@ description: Cierra una actividad de draco — verificaciones (build, vet, gofmt
    nombres reales que nunca deben llegar al repo.
 
    La sección «Guía de usuario» avisa si cambian `cmd/`, `internal/tui/`,
-   `internal/config/` o `scripts/install.*` sin tocar `docs/guia-usuario.md`:
+   `internal/config/` o `scripts/install.*` sin tocar `docs/user-guide.md`:
    actualiza la guía en el mismo commit, o explica en la bitácora por qué el
    cambio no se ve.
 
