@@ -69,7 +69,7 @@ confían en ese archivo (P-006): un binario que no coincide no se instala.
 El criterio de cierre de la fase 3 es instalar un release y actualizarlo:
 
 1. Descarga el binario y `checksums.txt` del release, verifica y ejecútalo
-   (README, «Instalación»). Debe ofrecer instalarse; acepta.
+   (README, «Installation»). Debe ofrecer instalarse; acepta.
 2. En una terminal nueva: `draco version` muestra la versión publicada.
 3. Publica la siguiente (`make release bump=patch`; un tag nuevo sobre el
    mismo `main` sirve para probar).
