@@ -374,7 +374,7 @@ porque no guardan el proyecto de Jira (bitácora 071).
 | 071 | `feature/qa-multiproyecto` | `qa_jira.projects` (otros proyectos que heredan los valores del por defecto), `-j/--jira-project`, la lista de proyectos en el formulario solo cuando hay varios, el proyecto en el título del Kanban | ✅ |
 | 072 | `feature/qa-detectar-jira` | Configurar sin escribir ids: `draco qa setup` y `d` en Configuración › QA leen de Jira los estados del proyecto y los campos, y la QA elige por nombre, con Testing y los finalizados ya marcados. El autor eligió la lista de estados del proyecto en vez de las columnas del tablero, porque los tableros no son todos iguales | ✅ |
 | 073 | `fix/qa-setup-directo` | Probando la 072, el autor abrió el formulario manual y tomó los ejemplos por valores cargados. Ahora `enter` en QA detecta desde Jira mientras `qa_jira` está incompleto, el formulario no trae ejemplos que parezcan valores, y la detección muestra un resumen que se guarda con `enter` (o pide solo los campos que faltan) | ✅ |
-| 082 | `feature/qa-listas` (opcional) | Módulo y sprint elegidos de listas (componentes y sprints del tablero) | ⬜ |
+| 083 | `feature/qa-listas` (opcional) | Módulo y sprint elegidos de listas (componentes y sprints del tablero) | ⬜ |
 
 ### Mejoras sobre la fase 7 — proyectos y formularios
 
@@ -427,7 +427,7 @@ agregarlo a mano tampoco servía porque el campo no aceptaba pegar (bitácora
   importar `~/.config/gtt/config.yaml` cuando draco no tiene configuración.
   Queda para después, si alguien lo necesita: encontrar la config de gtt de
   Windows desde WSL (o al revés).
-- ✅ Guía de usuario (`docs/guia-usuario.md`, bitácora 050) y README con la
+- ✅ Guía de usuario (`docs/user-guide.md`, bitácora 050; en inglés desde la 082) y README con la
   instalación; la guía se actualiza en el mismo commit que cambia lo que el
   usuario ve (`make check` lo avisa). Falta: bitácora enlazada por versión
   (Solicitud → Motivación → Diseño técnico → Archivos → Cómo verificar).
@@ -523,6 +523,7 @@ cambia una, le llega sin rehacer el cambio a mano.
 | Modo equipo después de la v1.0, dentro del mismo draco | Decisión del autor (bitácora 061): cambiar una plantilla una vez para todo el equipo; una edición aparte para grupos duplicaría el producto |
 | La fase 5 se publicó como *patch* (`v0.2.1`) y la fase 6 como *minor* (`v0.3.0`) | Decisiones del autor (bitácoras 039 y 049). La 039 había fijado `v0.2.x` para las dos; al cerrar la 6, el autor eligió *minor*, que es lo que pide semver para funciones nuevas |
 | Numeración hasta la v1.0: *minor* por fase cerrada y *patch* para correcciones y mejoras entre fases | Decisión del autor al cerrar la fase 7 (bitácora 070), que sale como `v0.4.0` aunque no trae funciones nuevas: cambia lo que se ve en toda la TUI y varias teclas. Es lo que se venía haciendo (`v0.3.0`; `v0.3.1` a `v0.3.3`) |
+| README y guía de usuario solo en inglés (`docs/user-guide.md`); citan la interfaz en español con su traducción | Decisión del autor (bitácora 082): el repositorio es público y una sola versión se mantiene al día en cada commit. La interfaz sigue en español; el resto de `docs/` también |
 
 ## Decisiones pendientes
 
@@ -530,7 +531,8 @@ cambia una, le llega sin rehacer el cambio a mano.
   propuesta original *Deployment Records And Change Orchestrator* («orchestrator»
   sugiere que ejecuta despliegues, y no lo hace) o ninguno.
 - Nombre del paquete en Homebrew/Scoop (el repo es `draco-hq`).
-- Solo español o español e inglés desde el inicio.
+- Interfaz: solo español o también inglés. La documentación pública ya está
+  en inglés (bitácora 082).
 - Portar o no la skill `backlog-tareas`.
 - Proveedores: mapeo de estados entre trackers, gestor de secretos del sistema
   para las credenciales, plantillas remotas (`docs/arquitectura/proveedores.md`).
