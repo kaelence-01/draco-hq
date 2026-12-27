@@ -148,6 +148,7 @@ func (h *home) update(msg tea.Msg) (screen, tea.Cmd) {
 	}
 	switch {
 	case key.Matches(k, barKey) && len(h.st.deps.Commands) > 0:
+		h.st.usedBar = true
 		h.bar, h.note = &cmdBar{st: h.st}, ""
 	case key.Matches(k, recentKey) && h.boxShown:
 		h.focus, h.note = !h.focus, ""
@@ -195,9 +196,9 @@ func (h *home) view(width, height int) string {
 	if h.bar != nil {
 		// The menu is not used while typing; without it, the bar fits in 24 lines.
 		bar := h.bar.view(width)
-		top := faintStyle.Render(tagline)
-		if !h.st.banner {
-			top = lipgloss.JoinVertical(lipgloss.Center, logo(width), top)
+		top := h.welcome(width)
+		if !h.st.banner && !h.st.focused() {
+			top = lipgloss.JoinVertical(lipgloss.Center, h.st.logo(width), top)
 		}
 		return lipgloss.JoinVertical(lipgloss.Left, lipgloss.Place(width, max(height-lipgloss.Height(bar), 0), lipgloss.Center, lipgloss.Center, top), bar)
 	}
@@ -258,9 +259,9 @@ const (
 // menu gives up its descriptions before it runs out of lines, and before
 // that, the recent documents under it.
 func (h *home) wide(width, room int) string {
-	head := []string{faintStyle.Render(tagline), ""}
-	if !h.st.banner {
-		head = slices.Insert(head, 0, logo(width))
+	head := []string{h.welcome(menuWidth), ""}
+	if !h.st.banner && !h.st.focused() {
+		head = slices.Insert(head, 0, h.st.logo(width))
 	}
 	modes := []menuMode{menuSpaced, menuDescribed, menuPlain}
 	var left string
@@ -289,6 +290,12 @@ func (h *home) wide(width, room int) string {
 	if h.st.cfg != nil && width >= contextMinWidth {
 		if ctx := h.context(rightWidth); lipgloss.Height(right)+1+lipgloss.Height(ctx) <= room {
 			right = lipgloss.JoinVertical(lipgloss.Left, right, "", ctx)
+		}
+	}
+	if !h.st.focused() && len(h.st.recent) > 0 && h.st.recentErr == "" && room-lipgloss.Height(right) >= 6 {
+		week := h.st.week(rightWidth)
+		if lipgloss.Height(right)+1+lipgloss.Height(week) <= room {
+			right = lipgloss.JoinVertical(lipgloss.Left, right, "", week)
 		}
 	}
 	return lipgloss.JoinHorizontal(lipgloss.Top, left, "   ", right)
@@ -385,13 +392,14 @@ func (h *home) recentPanel(width int) string {
 // selected function. Without room, the tagline and then the big letters go
 // before the text or the command do.
 func (h *home) narrow(width, room int) string {
-	heads := [][]string{
-		{logo(width), faintStyle.Render(tagline), ""},
-		{logo(width), ""},
-		{logoStyle.Render("draco"), ""},
-	}
-	if h.st.banner {
-		heads = [][]string{{faintStyle.Render(tagline), ""}, {""}}
+	heads := [][]string{{h.welcome(width), ""}, {""}}
+	if !h.st.banner && !h.st.focused() {
+		mark := h.st.logo(width)
+		heads = [][]string{
+			{mark, h.welcome(width), ""},
+			{mark, ""},
+			{h.st.compactLogo(width), ""},
+		}
 	}
 	var out string
 	for _, head := range heads {

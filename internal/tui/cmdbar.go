@@ -158,7 +158,7 @@ func valueSuggestions(f *cli.Flag, cfg *config.Config, typing string) []suggesti
 	switch f.Long {
 	case "--project":
 		if cfg != nil {
-			values, desc = cfg.ProjectNames(), "proyecto"
+			values, desc = projectOrder(cfg), "proyecto"
 		}
 	case "--profile":
 		if cfg != nil {
@@ -275,6 +275,12 @@ func (b *cmdBar) paste(s string) {
 }
 
 func (b *cmdBar) run() (tea.Cmd, bool) {
+	switch strings.TrimSpace(b.text) {
+	case "dragon":
+		return open(&dragonShow{st: b.st}), true
+	case "resumen":
+		return open(&annual{b.st}), true
+	}
 	l, err := readLine(barCommands(b.st.deps), b.text)
 	switch {
 	case err != nil:

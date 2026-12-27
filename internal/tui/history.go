@@ -76,7 +76,7 @@ func (r *recentList) moreKeys() []key.Binding {
 	if len(r.entries()) == 0 {
 		return nil
 	}
-	return []key.Binding{upKey, downKey, exportKey, removeKey}
+	return []key.Binding{upKey, downKey, exportKey, removeKey, copyURLKey}
 }
 
 // handle moves the list or acts on the selected document; false when k is
@@ -93,6 +93,10 @@ func (r *recentList) handle(k tea.KeyPressMsg) (tea.Cmd, bool) {
 		r.shift(1)
 	case key.Matches(k, browseKey):
 		return r.browse(), true
+	case key.Matches(k, copyURLKey):
+		if e, ok := r.selected(); ok && e.URL != "" {
+			return copyURL(e.URL), true
+		}
 	case key.Matches(k, redoKey):
 		return r.redo(), true
 	case key.Matches(k, exportKey):
@@ -124,15 +128,20 @@ func (r *recentList) shift(by int) {
 // browse opens the selected document in the browser, outside the TUI.
 func (r *recentList) browse() tea.Cmd {
 	e, ok := r.selected()
-	openURL := r.st.deps.OpenURL
-	if !ok || openURL == nil {
+	if !ok {
+		return nil
+	}
+	return openDocument(r.st.deps.OpenURL, e.Issue, e.URL)
+}
+func openDocument(openURL func(string) error, issue, url string) tea.Cmd {
+	if openURL == nil {
 		return nil
 	}
 	return func() tea.Msg {
-		if err := openURL(e.URL); err != nil {
-			return resultMsg{"No se pudo abrir " + e.Issue + ": " + err.Error() + ". Está en " + e.URL, true}
+		if err := openURL(url); err != nil {
+			return resultMsg{"No se pudo abrir " + issue + ": " + err.Error() + ". Está en " + url, true}
 		}
-		return resultMsg{"Abriendo " + e.Issue + ": " + e.URL, false}
+		return resultMsg{"Abriendo " + issue + ": " + url, false}
 	}
 }
 
@@ -293,7 +302,22 @@ type historyScreen struct {
 }
 
 func newHistory(st *state) *historyScreen {
-	return &historyScreen{list: &recentList{st: st}}
+	list := &recentList{st: st}
+	if st.historyURL != "" {
+		for i, e := range st.recent {
+			if e.URL == st.historyURL {
+				list.cursor = i
+				break
+			}
+		}
+	}
+	return &historyScreen{list: list}
+}
+
+func (h *historyScreen) close() {
+	if e, ok := h.list.selected(); ok {
+		h.list.st.historyURL = e.URL
+	}
 }
 
 func (h *historyScreen) title() string           { return "Historial" }

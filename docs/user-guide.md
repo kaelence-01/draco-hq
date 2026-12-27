@@ -283,7 +283,11 @@ qa_jira:
   review_prefixes: ["Revisión de Tarea"] # draco's default: review tasks start with "Revisión de Tarea" (task review)
   observation_marker: "Novedad::"
 
-theme: ansi                              # ansi, alto-contraste (high contrast) or mono
+theme: ansi                              # see Settings > Tema
+display_name: Sol                        # optional name in the local greeting
+reduce_motion: false                     # freeze decorative animation
+focus_mode: false                        # hide artwork, tips and weekly chart
+hide_tips: false                         # hide just the home tips
 ```
 
 Saving from draco rewrites the file, so comments written by hand are lost.
@@ -370,6 +374,16 @@ The screens, by their on-screen name:
   fills the header on every screen, with the version, the path, the profile
   and the project next to it. With less room it isn't shown in the frame (the
   home screen keeps its own).
+- The logo follows your computer's local calendar, even when draco stays
+  open overnight. In December it shows a tree and a holiday greeting, with
+  a Christmas greeting on the 24th and 25th. Animated fireworks appear on
+  December 26. The countdown shows days through the 30th and switches to
+  hours, minutes and seconds on the 31st.
+- At midnight on January 1, confetti and a New Year greeting replace the
+  countdown. A welcome message follows on January 2–5, then a crown on
+  Three Kings' Day (January 6). The usual logo returns on January 7.
+  Compact mode shows just the seasonal text when it fits. Commands and
+  generated documents stay unchanged.
 - At the top, a header line: the version and the path you followed to get
   here (`Inicio › Proyectos`), and on the right the active project and its
   profile (the one Generate uses; QA and Export use the default one). If the
@@ -378,16 +392,27 @@ The screens, by their on-screen name:
   next to the version.
 - At the bottom, the footer: the main keys for the current screen and
   `? más` (more).
-- Above the footer, after you publish a document, a line with the result
-  stays (`✓ OPS-7 publicado en «Despliegues»`: published in "Despliegues")
-  until you exit draco. If the document couldn't be linked from the task, the
-  line warns with `⚠`.
+- A success message above the footer disappears after five seconds.
+  Warnings stay until the next result. After publishing, press `o` to open
+  the document or `c` to ask your terminal to copy its URL or file path.
+  Copy also works in History and Recientes. Your terminal must allow OSC 52.
+  Draco cannot verify clipboard access.
+- On wide screens with room below the detail panel, the weekly chart
+  starts on Monday. Type `/resumen` on Home for a monthly chart of the
+  current year. Both count the last publication of each deployment document
+  in the local history (up to 200), across projects. Removed documents
+  and QA reports aren't included.
+- In Projects, `f` toggles a favorite. Starred projects appear first.
+  Your default project stays the same.
+- Preview remembers the scroll position of Files and Document separately.
+  A percentage appears for long content when space allows.
 
 ### Keys on every screen
 
 | Key | Action |
 |---|---|
 | `ctrl+c` | Exits draco, always |
+| `ctrl+k` | Searches actions, settings, projects and recent documents by letters in order. `esc` returns to your work. Choosing a different workflow or project closes the current one and discards unsaved input. Opening a document keeps your place. Unavailable while publishing or deleting a document |
 | `esc` | Goes back to the previous screen |
 | `?` | Shows every key for the screen, including those the compact footer leaves out (press again to hide them) |
 | `q` | Exits, from any screen while you aren't typing: in a form, a `/` search or the command bar, `q` is typed. It also doesn't exit while a document is being published or deleted (`ctrl+c` does). It's listed under `?` |
@@ -622,11 +647,18 @@ active one. `enter` opens the section.
 | **QA** (optional) | While `qa_jira` is incomplete, `enter` **detects the statuses and fields from Jira** (like `draco qa setup`): a summary by name that is saved with `enter`, without typing ids; `e` opens the form. Once complete, `enter` opens the form and `d` detects again. The form has `qa_email`, the header names and `qa_jira`, over five pages. Lists are comma-separated. «Otros proyectos de Jira» (other Jira projects) are the keys of `qa_jira.projects`; each one's own statuses are written in `config.yaml` and the form keeps them. If something is missing, it shows every problem at once and doesn't save |
 | **Tema** (Theme; optional) | `↑↓` previews each theme on the whole screen, `enter` saves and `esc` goes back to the previous one |
 
-There are three themes:
+The default `ansi` theme uses your terminal palette. `alto-contraste` adds
+bright colors and bold text. `mono` removes colors. Six additional themes
+use custom accent colors on your terminal's background — `dragon-fire`,
+`midnight`, `jade`, `frost`, `sakura` and `obsidian`. They work best on
+dark backgrounds. `NO_COLOR` disables color output.
 
-- `ansi`: your terminal's colors, the default;
-- `alto-contraste` (high contrast): bright colors and bold on what matters;
-- `mono`: no colors.
+In **Configuración › Tema**, press `m` to toggle decorative motion,
+`f` for focus mode and `t` for home tips. A filled circle means enabled.
+Press `enter` to save all settings together or `esc` to cancel.
+Focus mode hides the logo, seasonal decorations, tips and weekly chart.
+Tips disappear for the rest of the session once you use their shortcut.
+For a small surprise, try `/dragon` on Home.
 
 ### History (Historial)
 

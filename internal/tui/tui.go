@@ -31,7 +31,7 @@ type Deps struct {
 	OpenProfile func(*config.Config, profile.Options) (*profile.Bundle, error)
 	// Scan analyzes one repo for technical debt (backlog.Scan).
 	Scan func(context.Context, string, backlog.ScanOptions) (*backlog.Report, error)
-	// Now is the time of the QA report and its Kanban window.
+	// Now supplies local time for seasonal artwork and the QA report.
 	Now func() time.Time
 	// CheckUpdate returns a newer published version, or "" (also when the
 	// notice is off).
@@ -57,15 +57,21 @@ func Run(ctx context.Context, d Deps, in io.Reader, out io.Writer) error {
 type state struct {
 	deps Deps
 
-	cfg           *config.Config // nil when it could not be read
-	profile       string         // the active project's, or the default
-	tracker, docs string
-	project       string // active project of this session, never saved
-	notice        string // a problem with the config, shown on the home screen
-	newVersion    string // a newer published version, once CheckUpdate answers
-	result        string // what the last action did, above the footer until draco closes
-	resultWarn    bool   // result is a warning, not a success
-	banner        bool   // the frame draws the logo, so the home leaves its own out
+	cfg             *config.Config // nil when it could not be read
+	profile         string         // the active project's, or the default
+	tracker, docs   string
+	project         string // active project of this session, never saved
+	notice          string // a problem with the config, shown on the home screen
+	newVersion      string // a newer published version, once CheckUpdate answers
+	result          string // what the last action did, above the footer
+	resultWarn      bool   // result is a warning, not a success
+	historyURL      string
+	usedPalette     bool
+	usedBar         bool
+	mood            string
+	frameGeneration int
+	startedAt       time.Time
+	banner          bool // the frame draws the logo, so the home leaves its own out
 
 	recent    []history.Entry // the published documents, newest first
 	recentErr string          // the history could not be read

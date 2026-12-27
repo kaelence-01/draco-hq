@@ -34,7 +34,7 @@ func newGenerate(st *state) *generate {
 func (g *generate) build() *huh.Form {
 	fields := []huh.Field{taskInput(&g.issue)}
 	if g.st.cfg != nil && len(g.st.cfg.Projects) > 0 {
-		fields = append(fields, huh.NewSelect[string]().Title("Proyecto").Options(huh.NewOptions(g.st.cfg.ProjectNames()...)...).Value(&g.project))
+		fields = append(fields, huh.NewSelect[string]().Title("Proyecto").Options(huh.NewOptions(projectOrder(g.st.cfg)...)...).Value(&g.project))
 	}
 	return newForm(fields...)
 }
