@@ -58,6 +58,7 @@ func openFromBar(st *state, l barLine) (tea.Cmd, error) {
 	case "history":
 		h := newHistory(st)
 		h.list.scope = f.Get("--project")
+		h.list.cursor = 0
 		if l.sub == nil {
 			return open(h), nil
 		}

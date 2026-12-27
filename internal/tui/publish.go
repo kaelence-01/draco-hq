@@ -2,6 +2,8 @@ package tui
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/spinner"
@@ -12,10 +14,16 @@ import (
 )
 
 var (
+	copyURLKey = key.NewBinding(key.WithKeys("c"), key.WithHelp("c", "copiar URL"))
+	openURLKey = key.NewBinding(key.WithKeys("o"), key.WithHelp("o", "abrir"))
 	publishKey = key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "publicar"))
 	homeKey    = key.NewBinding(key.WithKeys("enter", "esc"), key.WithHelp("enter", "volver al inicio"))
 	againKey   = key.NewBinding(key.WithKeys("n"), key.WithHelp("n", "otro documento"))
 )
+
+func copyURL(url string) tea.Cmd {
+	return tea.Batch(tea.SetClipboard(url), report("Solicitud de copia enviada a la terminal (OSC 52)", false))
+}
 
 type publishedMsg struct {
 	owner *publish
@@ -26,6 +34,9 @@ type publishedMsg struct {
 // publish confirms and publishes the document. Once publishing starts there
 // is no going back: esc would leave a document without its link.
 type publish struct {
+	openURL    func(string) error
+	startedAt  time.Time
+	elapsed    time.Duration
 	run        docRun
 	draft      *docDraft
 	sibling    *provider.DocRef // nil for an update
@@ -48,10 +59,18 @@ func (p *publish) close()        { p.cancel() }
 
 func (p *publish) keys() []key.Binding {
 	switch {
-	case p.res != nil && p.run.about().again != nil:
-		return []key.Binding{againKey, homeKey}
 	case p.res != nil:
-		return []key.Binding{homeKey}
+		keys := []key.Binding{homeKey}
+		if p.run.about().again != nil {
+			keys = append(keys, againKey)
+		}
+		if p.res.page.URL != "" {
+			if p.openURL != nil {
+				keys = append(keys, openURLKey)
+			}
+			keys = append(keys, copyURLKey)
+		}
+		return keys
 	case p.publishing:
 		return nil
 	}
@@ -70,6 +89,7 @@ func (p *publish) update(msg tea.Msg) (screen, tea.Cmd) {
 		if msg.owner != p || p.ctx.Err() != nil {
 			return p, nil
 		}
+		p.elapsed = time.Since(p.startedAt)
 		p.publishing, p.res, p.err = false, msg.res, msg.err
 		if p.res != nil {
 			text, warn := p.summary()
@@ -84,11 +104,16 @@ func (p *publish) update(msg tea.Msg) (screen, tea.Cmd) {
 		return p, cmd
 	case tea.KeyPressMsg:
 		switch {
+		case p.res != nil && p.res.page.URL != "" && key.Matches(msg, openURLKey):
+			return p, openDocument(p.openURL, p.run.about().noun, p.res.page.URL)
+		case p.res != nil && p.res.page.URL != "" && key.Matches(msg, copyURLKey):
+			return p, copyURL(p.res.page.URL)
 		case p.res != nil && key.Matches(msg, againKey) && p.run.about().again != nil:
 			return p, tea.Sequence(toHome, open(p.run.about().again()))
 		case p.res != nil && key.Matches(msg, homeKey):
 			return p, toHome
 		case p.res == nil && !p.publishing && key.Matches(msg, publishKey):
+			p.startedAt = time.Now()
 			p.publishing, p.err = true, nil
 			r, ctx, sibling := p.run, p.ctx, p.sibling
 			return p, tea.Batch(p.spinner.Tick, func() tea.Msg {
@@ -157,6 +182,9 @@ func (p *publish) summary() (text string, warn bool) {
 	if p.res.linkErr != nil {
 		return text + "; sin enlace desde " + a.issue, true
 	}
+	if p.res.historyErr != nil {
+		return text + " · sin registro en el historial", true
+	}
 	return text, false
 }
 
@@ -166,7 +194,13 @@ func (p *publish) result() []string {
 	if p.res.updated {
 		done = a.noun + " actualizado"
 	}
-	out := []string{okStyle.Bold(true).Render("✓ " + done), "  " + accentStyle.Render(p.res.page.URL)}
+	out := []string{okStyle.Bold(true).Render("✓ "+done) + faintStyle.Render(fmt.Sprintf("  ·  %.1f s", p.elapsed.Seconds())), "  " + accentStyle.Render(p.res.page.URL)}
+	if a.issue != "" && p.res.linkErr == nil {
+		out = append(out, okStyle.Render("✓ ")+"Tarea enlazada")
+	}
+	if p.res.recorded && p.res.historyErr == nil {
+		out = append(out, okStyle.Render("✓ ")+"Historial actualizado")
+	}
 	if p.res.linkErr != nil {
 		out = append(out, "",
 			warnStyle.Render("⚠ No se pudo enlazar el documento desde "+a.issue+": "+p.res.linkErr.Error()),

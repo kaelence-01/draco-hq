@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"slices"
 	"strings"
 
 	"charm.land/bubbles/v2/key"
@@ -11,13 +12,14 @@ import (
 )
 
 var (
-	useKey     = key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "usar"))
-	resumeKey  = key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "retomar"))
-	defaultKey = key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "por defecto"))
-	newKey     = key.NewBinding(key.WithKeys("n"), key.WithHelp("n", "nuevo"))
-	editKey    = key.NewBinding(key.WithKeys("e"), key.WithHelp("e", "editar"))
-	removeKey  = key.NewBinding(key.WithKeys("x"), key.WithHelp("x", "eliminar"))
-	yesKey     = key.NewBinding(key.WithKeys("s", "y"))
+	favoriteKey = key.NewBinding(key.WithKeys("f"), key.WithHelp("f", "favorito"))
+	useKey      = key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "usar"))
+	resumeKey   = key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "retomar"))
+	defaultKey  = key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "por defecto"))
+	newKey      = key.NewBinding(key.WithKeys("n"), key.WithHelp("n", "nuevo"))
+	editKey     = key.NewBinding(key.WithKeys("e"), key.WithHelp("e", "editar"))
+	removeKey   = key.NewBinding(key.WithKeys("x"), key.WithHelp("x", "eliminar"))
+	yesKey      = key.NewBinding(key.WithKeys("s", "y"))
 )
 
 // projects lists the configured projects, then the drafts: the active one is
@@ -58,7 +60,7 @@ func (p *projects) keys() []key.Binding {
 }
 
 func (p *projects) moreKeys() []key.Binding {
-	return []key.Binding{upKey, downKey, defaultKey, removeKey}
+	return []key.Binding{upKey, downKey, defaultKey, removeKey, favoriteKey}
 }
 
 // captures keeps the keys while the user confirms, and those of the filter.
@@ -74,7 +76,7 @@ func (p *projects) entries() []entry {
 		return nil
 	}
 	var out []entry
-	for _, n := range p.st.cfg.ProjectNames() {
+	for _, n := range projectOrder(p.st.cfg) {
 		if p.filter.matches(n) {
 			out = append(out, entry{name: n})
 		}
@@ -128,6 +130,21 @@ func (p *projects) update(msg tea.Msg) (screen, tea.Cmd) {
 	case sel.draft && key.Matches(k, defaultKey):
 		p.note, p.failed = "Un borrador no se puede usar: enter lo retoma y, al completarlo, pasa a ser un proyecto", true
 	case sel.draft:
+	case key.Matches(k, favoriteKey):
+		favorite := !p.st.cfg.Projects[name].Favorite
+		note := "Favorito añadido: " + name
+		if !favorite {
+			note = "Favorito quitado: " + name
+		}
+		p.done(note, p.st.save(func(c *config.Config) error {
+			pc, _, err := c.GetProject(name)
+			if err != nil {
+				return err
+			}
+			pc.Favorite = favorite
+			return nil
+		}))
+		p.cursor = max(0, slices.Index(p.entries(), sel))
 	case key.Matches(k, useKey):
 		p.st.useProject(name)
 		if p.st.profile == "" {
@@ -230,7 +247,11 @@ func (p *projects) list() string {
 
 // listText is the filter line and the projects that fit in lines lines.
 func (p *projects) listText(lines int) string {
-	rows := []string{p.filter.line()}
+	hint := p.filter.line()
+	if !p.filter.typing && !p.selected().draft && p.selected().name != "" {
+		hint += "   " + faintStyle.Render("f ★ favorito")
+	}
+	rows := []string{hint}
 	entries := p.entries()
 	if len(entries) == 0 {
 		if p.filter.text != "" {
@@ -251,6 +272,9 @@ func (p *projects) listText(lines int) string {
 			label = faintStyle.Render(e.name)
 		}
 		var marks []string
+		if !e.draft && p.st.cfg.Projects[e.name].Favorite {
+			marks = append(marks, warnStyle.Render("★"))
+		}
 		switch {
 		case e.draft:
 			marks = append(marks, warnStyle.Render("borrador"))

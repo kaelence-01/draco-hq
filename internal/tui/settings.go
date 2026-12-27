@@ -229,7 +229,7 @@ func (s *settings) detailText(width int) string {
 		lines = append(lines, kv("email", c.AtlassianEmail, width), kv("base_url", c.BaseURL, width), kv("token", token, width), kv("space", c.ConfluenceSpaceKey, width))
 		hint = "enter abre el formulario: pide el token sin mostrarlo y verifica la cuenta."
 	case 1:
-		for _, n := range c.ProjectNames() {
+		for _, n := range projectOrder(c) {
 			line := n
 			if n == c.DefaultProject {
 				line += faintStyle.Render("  por defecto")

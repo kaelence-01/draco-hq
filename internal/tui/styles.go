@@ -31,6 +31,22 @@ var themes = []struct{ name, desc string }{
 	{"ansi", "Los colores de tu terminal (por defecto)"},
 	{"alto-contraste", "Colores brillantes y negrita en lo importante"},
 	{"mono", "Sin colores: negrita, tenue y subrayado"},
+	{"dragon-fire", "Fuego · naranja y oro"},
+	{"midnight", "Medianoche · violeta y azul"},
+	{"jade", "Jade · verde y menta"},
+	{"frost", "Escarcha · celeste y plata"},
+	{"sakura", "Cerezo · rosa y lavanda"},
+	{"obsidian", "Obsidiana · oro y grafito"},
+}
+
+// Accent, dragon and borders on the terminal's own background.
+var palettes = map[string][3]string{
+	"dragon-fire": {"#FF904D", "#FFCA60", "#B85D43"},
+	"midnight":    {"#BCA2FF", "#839FFF", "#635B9D"},
+	"jade":        {"#52D6A7", "#92EDC9", "#388878"},
+	"frost":       {"#72D5FF", "#C0E9FA", "#568AA8"},
+	"sakura":      {"#FF99BE", "#D6B4FF", "#AB6686"},
+	"obsidian":    {"#EBC576", "#FFE1A0", "#727782"},
 }
 
 func init() { applyTheme(defaultTheme) }
@@ -86,6 +102,20 @@ func applyTheme(name string) {
 		boxStyle = box.BorderForeground(lipgloss.BrightBlack)
 		helpStyles = help.New().Styles
 		formTheme = withFieldRule(huh.ThemeBase16)
+		if p, ok := palettes[theme]; ok {
+			accentStyle = plain.Foreground(lipgloss.Color(p[0]))
+			logoStyle = plain.Bold(true).Foreground(lipgloss.Color(p[1]))
+			ruleStyle = plain.Foreground(lipgloss.Color(p[2]))
+			boxStyle = box.BorderForeground(lipgloss.Color(p[2]))
+			helpStyles.ShortKey, helpStyles.FullKey = accentStyle, accentStyle
+			formTheme = withFieldRule(func(dark bool) *huh.Styles {
+				t := huh.ThemeBase16(dark)
+				t.Focused.Title = accentStyle.Bold(true)
+				t.Focused.SelectSelector = accentStyle
+				t.Help = helpStyles
+				return t
+			})
+		}
 	}
 }
 

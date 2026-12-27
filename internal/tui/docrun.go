@@ -61,6 +61,7 @@ type docResult struct {
 	page       *provider.DocRef
 	updated    bool
 	linkErr    error
+	recorded   bool
 	historyErr error // published, but not recorded in the history
 }
 
@@ -119,7 +120,7 @@ func (r *genRun) publish(ctx context.Context, sibling *provider.DocRef) (*docRes
 		return nil, err
 	}
 	entry := history.Deploy(r.session.Target, r.d, res, r.bundle.Name, r.bundle.Profile.Docs.Provider, r.st.now())
-	return &docResult{page: res.Page, updated: res.Updated, linkErr: res.LinkErr, historyErr: r.st.record(entry)}, nil
+	return &docResult{page: res.Page, updated: res.Updated, linkErr: res.LinkErr, recorded: r.st.hasHistory(), historyErr: r.st.record(entry)}, nil
 }
 
 // qaRun is the QA report after its evaluation. A report with the same title

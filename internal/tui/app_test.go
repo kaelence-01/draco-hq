@@ -199,7 +199,7 @@ func TestNewVersionNotice(t *testing.T) {
 			t.Errorf("sin versión nueva no hay aviso:\n%s", out)
 		}
 	}
-	if newTestApp(t, testConfig(), nil, 80, 30).Init() != nil {
+	if newTestApp(t, testConfig(), nil, 80, 30).checkUpdate() != nil {
 		t.Error("sin CheckUpdate no se consulta nada")
 	}
 }

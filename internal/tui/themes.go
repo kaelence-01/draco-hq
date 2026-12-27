@@ -16,12 +16,14 @@ var (
 // themePicker shows each theme on the whole screen as the cursor moves;
 // enter saves it, and leaving without saving puts the saved one back.
 type themePicker struct {
-	parent *settings
-	cursor int
+	parent                   *settings
+	cursor                   int
+	reduced, focus, hideTips bool
 }
 
 func newThemePicker(parent *settings) *themePicker {
-	t := &themePicker{parent: parent}
+	c := parent.st.cfg
+	t := &themePicker{parent: parent, reduced: c.ReduceMotion, focus: c.FocusMode, hideTips: c.HideTips}
 	for i, th := range themes {
 		if th.name == theme {
 			t.cursor = i
@@ -45,12 +47,24 @@ func (t *themePicker) update(msg tea.Msg) (screen, tea.Cmd) {
 		t.cursor = max(t.cursor-1, 0)
 	case key.Matches(k, downKey):
 		t.cursor = min(t.cursor+1, len(themes)-1)
+	case k.String() == "m":
+		t.reduced = !t.reduced
+	case k.String() == "f":
+		t.focus = !t.focus
+	case k.String() == "t":
+		t.hideTips = !t.hideTips
 	case key.Matches(k, saveThemeKey):
 		name := themes[t.cursor].name
 		if name == defaultTheme {
 			name = ""
 		}
-		err := t.parent.st.save(func(c *config.Config) error { c.Theme = name; return nil })
+		err := t.parent.st.save(func(c *config.Config) error {
+			c.Theme = name
+			c.ReduceMotion = t.reduced
+			c.FocusMode = t.focus
+			c.HideTips = t.hideTips
+			return nil
+		})
 		t.parent.done("Tema guardado: "+themes[t.cursor].name, err)
 		return t, back
 	}
@@ -59,16 +73,30 @@ func (t *themePicker) update(msg tea.Msg) (screen, tea.Cmd) {
 }
 
 func (t *themePicker) view(width, height int) string {
-	lines := []string{faintStyle.Render("Los colores siguen la paleta de tu terminal. NO_COLOR quita el color en cualquier tema."), ""}
+	toggle := func(k, label string, on bool) string {
+		mark := "○"
+		if on {
+			mark = okStyle.Render("●")
+		}
+		return accentStyle.Render(k) + " " + mark + " " + label
+	}
+	lines := []string{toggle("m", "Movimiento", !t.reduced) + "   " + toggle("f", "Concentración", t.focus) + "   " + toggle("t", "Consejos", !t.hideTips), ""}
 	for i, th := range themes {
 		cursor, name := "  ", th.name
 		if i == t.cursor {
 			cursor, name = accentStyle.Render("▸ "), accentStyle.Bold(true).Render(name)
 		}
-		lines = append(lines, cursor+name+"  "+faintStyle.Render(th.desc))
+		sample := "   "
+		if p, ok := palettes[th.name]; ok && theme != "mono" {
+			sample = ""
+			for _, color := range p {
+				sample += lipgloss.NewStyle().Foreground(lipgloss.Color(color)).Render("■")
+			}
+		}
+		lines = append(lines, cursor+padRight(name, 16)+sample+"   "+faintStyle.Render(th.desc))
 	}
 	sample := boxStyle.Render(lipgloss.JoinVertical(lipgloss.Left,
-		boldStyle.Render("Así se ve"), "",
+		logoStyle.Render("d r a c o"),
 		accentStyle.Render("▸ ")+accentStyle.Bold(true).Render("Elegido")+"   "+faintStyle.Render("texto secundario"),
 		okStyle.Render("✓ ")+"Guardado",
 		warnStyle.Render("⚠ Aviso: algo para revisar"),

@@ -14,7 +14,8 @@ No AI.
 > publishing), Export, Backlog and Settings (connection, profiles and QA). It
 > also tells you when a new version is out, and has a command bar (`/`) with
 > suggestions that opens each screen with the data from the line, help and
-> three themes (`ansi`, `alto-contraste`, `mono`) (phases 4 to 6). Phase 7
+> nine themes with live preview. `Ctrl+K` searches actions, settings, projects
+> and recent documents. Phase 7
 > redesigned how each screen uses the terminal width: list and detail side by
 > side, a rendered document preview and counters in QA. Next up is v1.0.
 > Binaries have been published under Releases since `v0.1.0`. See

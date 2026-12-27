@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"charm.land/bubbles/v2/key"
@@ -27,19 +28,20 @@ type draftMsg struct {
 
 // preview shows the document before publishing; leaving it publishes nothing.
 type preview struct {
-	run      docRun
-	draft    *docDraft
-	err      error
-	loading  bool
-	started  bool
-	showDoc  bool
-	raw      bool // the Markdown as it is, not drawn
-	accepted bool // the user accepted losing the sections that are not preserved
-	note     string
-	vp       viewport.Model
-	spinner  spinner.Model
-	ctx      context.Context
-	cancel   context.CancelFunc
+	run       docRun
+	draft     *docDraft
+	err       error
+	loading   bool
+	started   bool
+	showDoc   bool
+	raw       bool // the Markdown as it is, not drawn
+	accepted  bool // the user accepted losing the sections that are not preserved
+	note      string
+	vp        viewport.Model
+	filesView viewport.Model
+	spinner   spinner.Model
+	ctx       context.Context
+	cancel    context.CancelFunc
 
 	// what the viewport holds, to draw the document again only when it changes
 	filledWidth int
@@ -47,7 +49,7 @@ type preview struct {
 }
 
 func newPreview(r docRun) *preview {
-	p := &preview{run: r, showDoc: true, vp: viewport.New(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
+	p := &preview{run: r, showDoc: true, vp: viewport.New(), filesView: viewport.New(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
 	p.ctx, p.cancel = context.WithCancel(context.Background())
 	return p
 }
@@ -116,6 +118,10 @@ func (p *preview) update(msg tea.Msg) (screen, tea.Cmd) {
 		}
 		p.loading, p.draft, p.err = false, msg.draft, msg.err
 		p.filledWidth = 0
+		if p.draft != nil && p.draft.files != nil {
+			p.filesView.SoftWrap = true
+			p.filesView.SetContent(strings.Join(p.draft.files, "\n"))
+		}
 	case spinner.TickMsg:
 		if !p.loading {
 			return p, nil
@@ -144,7 +150,11 @@ func (p *preview) update(msg tea.Msg) (screen, tea.Cmd) {
 			return p, open(newLocations(p.run, p.draft))
 		default:
 			var cmd tea.Cmd
-			p.vp, cmd = p.vp.Update(msg)
+			if p.showDoc {
+				p.vp, cmd = p.vp.Update(msg)
+			} else {
+				p.filesView, cmd = p.filesView.Update(msg)
+			}
 			return p, cmd
 		}
 	}
@@ -177,18 +187,29 @@ func (p *preview) view(width, height int) string {
 	if p.note != "" {
 		head = append(head, warnStyle.Render(p.note))
 	}
+	if p.draft.replaces != nil {
+		head = append(head, faintStyle.Render("↻ Se regenera el resto del documento con los datos actuales."))
+	}
 	head = append(head, "", p.tabs(inner))
 	headBlock := lipgloss.NewStyle().Width(inner).Render(lipgloss.JoinVertical(lipgloss.Left, head...))
 
 	bodyHeight := max(height-lipgloss.Height(headBlock)-3, 3)
-	var body string
+	vp := &p.vp
 	if p.showDoc {
 		p.fill(max(width-6, 10))
-		p.vp.SetWidth(max(width-6, 10))
-		p.vp.SetHeight(bodyHeight)
-		body = boxStyle.Render(p.vp.View())
 	} else {
-		body = lipgloss.NewStyle().MaxHeight(bodyHeight).Render(lipgloss.JoinVertical(lipgloss.Left, p.draft.files...))
+		vp = &p.filesView
+	}
+	vp.SetWidth(max(width-6, 10))
+	vp.SetHeight(bodyHeight)
+	if vp.PastBottom() {
+		vp.GotoBottom()
+	}
+	body := boxStyle.Render(vp.View())
+	if !vp.AtTop() || !vp.AtBottom() {
+		hint := fmt.Sprintf("%3.0f%%", 100*vp.ScrollPercent())
+		head[len(head)-1] = edges(inner, p.tabs(max(inner-lipgloss.Width(hint)-2, 1)), accentStyle.Render(hint))
+		headBlock = lipgloss.NewStyle().Width(inner).Render(lipgloss.JoinVertical(lipgloss.Left, head...))
 	}
 	return pad(lipgloss.JoinVertical(lipgloss.Left, headBlock, body))
 }

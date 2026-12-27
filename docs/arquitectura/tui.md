@@ -105,7 +105,11 @@ internal/tui/
   qaconfig.go   Configuración: qa_email, qa_report y qa_jira, en páginas
   cmdbar.go     barra de comandos de la principal: sugerencias y lectura de la línea
   barrun.go     barra de comandos: cada comando abre su pantalla con los datos
-  themes.go     Configuración: tema, con vista previa en vivo
+  themes.go     Tema, vista previa y preferencias visuales
+  palette.go    Búsqueda global con Ctrl+K y orden de favoritos
+  activity.go   Saludo y actividad del historial local por semana y año
+  season.go     Calendario local y temporizador de las animaciones
+  dragon.go     Estados del dragón y animación de /dragon
   helpscreen.go Ayuda: la general y la de cada comando
 ```
 
@@ -766,11 +770,14 @@ formularios.
 
 ### Temas
 
-- **Un tema es el juego de estilos de `styles.go`**, siempre con colores
-  ANSI básicos (norma 9). Son tres, sin colores definidos por el usuario:
+- **Los temas de `styles.go`** mantienen el fondo de la terminal. Tres
+  usan la paleta de la terminal o prescinden del color.
   - `ansi`: el de hoy, por defecto;
   - `alto-contraste`: colores brillantes y negrita en lo importante;
-  - `mono`: sin color, solo negrita, tenue y subrayado.
+  - `mono` usa negrita, tenue y subrayado.
+
+  Las seis paletas opcionales definen colores RGB para el acento, el dragón
+  y los bordes. El selector guarda también movimiento, concentración y consejos.
 - **Se elige en Configuración › Tema** (`themes.go`):
   - moverse con `↑↓` aplica el tema a toda la pantalla, con una muestra de
     cada estilo;
@@ -877,7 +884,7 @@ Terminal y una terminal de Linux o WSL.
 | Campo de la barra propio, como el filtro, y no `textinput` | Mismo comportamiento que el filtro de las listas y tests sin el cursor parpadeante; mover el cursor dentro de la línea queda como mejora |
 | Con la barra abierta, la principal oculta el menú y el panel | El menú no se usa mientras se escribe, y sin él la línea, las sugerencias y el mensaje caben en 80×24 |
 | Aviso de versión en el marco; actualizar fuera de la TUI | `draco update` reemplaza el binario en uso y escribe en la terminal |
-| Tres temas incluidos, solo con colores ANSI básicos | Siguen la paleta de la terminal (norma 9); colores del usuario romperían el contraste en terminales claras u oscuras |
+| Nueve temas incluidos | ANSI sigue la paleta de la terminal. Los seis temas RGB son opcionales y se prueban antes de guardar |
 
 ## 10. Normas para escribir una pantalla
 
@@ -910,7 +917,7 @@ Obligatorias para toda pantalla nueva o modificada (las resume `CLAUDE.md`):
    `OPS-7`, `pagos`, `mi-org`). Sin pantalla, queda atenuada. Si tiene
    comando, la barra la abre (`openFromBar`, con sus flags en `barFlags`),
    y su ejemplo funciona en la barra.
-9. **Estilos solo de `styles.go`**, con colores ANSI básicos. Sin emojis;
+9. **Estilos solo de `styles.go`**, con ANSI por defecto y RGB opcional. Sin emojis,
    símbolos de un ancho (`▸ ✓ ⚠ ✗ ●`). Cada vista funciona en 80 columnas y
    aprovecha las anchas (como el panel desde 96). Un texto que no cabe
    (errores, URLs, párrafos) pasa a la línea siguiente; solo se recortan las
@@ -1026,8 +1033,8 @@ Se suman a las normas del §10:
   (`moreKeys()`); ninguna desaparece, solo pasa a la ayuda completa, donde
   también está `ctrl+c`.
 - **Línea de resultado:** después de publicar, sobre el pie queda
-  `✓ OPS-7 publicado en PAG › Despliegues` hasta salir de la TUI. Es estado
-  en memoria del marco, como el proyecto activo.
+  `✓ OPS-7 publicado en PAG › Despliegues` durante cinco segundos. Los avisos
+  duran hasta el próximo resultado. El marco descarta temporizadores anteriores.
 - **Pasos del flujo:** en Generar y QA, la línea de título de cada paso
   lleva `✓ Tarea › Commits › Vista previa › Ubicación › Publicar` desde 96
   columnas.
