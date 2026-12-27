@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"time"
 
 	"charm.land/bubbles/v2/help"
 	"charm.land/bubbles/v2/key"
@@ -43,7 +44,9 @@ type backMsg struct{}
 type backToMsg struct{ s screen }
 type homeMsg struct{}
 
-// resultMsg sets the line above the footer, which stays until draco closes.
+type expireResult int
+
+// Success messages expire. Warnings remain until the next result.
 type resultMsg struct {
 	text string
 	warn bool
@@ -81,6 +84,8 @@ type app struct {
 	stack         []screen
 	width, height int
 	help          help.Model
+	palette       *palette
+	noticeID      int
 }
 
 func newApp(d Deps) *app {
@@ -90,9 +95,13 @@ func newApp(d Deps) *app {
 
 type newVersionMsg struct{ version string }
 
-// Init asks for a newer version in the background; nothing shows until it
-// answers.
+// Init starts the logo clock and the optional background version check.
 func (m *app) Init() tea.Cmd {
+	m.st.startedAt = m.st.now()
+	return tea.Batch(m.checkUpdate(), m.st.nextFrame())
+}
+
+func (m *app) checkUpdate() tea.Cmd {
 	check := m.st.deps.CheckUpdate
 	if check == nil {
 		return nil
@@ -106,15 +115,51 @@ func (m *app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width, m.height = msg.Width, msg.Height
 		m.help.SetWidth(msg.Width - 1) // the footer starts with a space
 		return m, nil
+	case seasonTickMsg:
+		if msg.generation != m.st.frameGeneration {
+			return m, nil
+		}
+		return m, m.st.nextFrame()
 	case newVersionMsg:
 		m.st.newVersion = msg.version
 		return m, nil
 	case resultMsg:
 		m.st.result, m.st.resultWarn = msg.text, msg.warn
+		m.noticeID++
+		if !msg.warn {
+			id := expireResult(m.noticeID)
+			return m, tea.Tick(5*time.Second, func(time.Time) tea.Msg { return id })
+		}
+		return m, nil
+	case expireResult:
+		if int(msg) == m.noticeID {
+			m.st.result = ""
+		}
 		return m, nil
 	case tea.KeyPressMsg:
 		if key.Matches(msg, quitKey) {
 			return m, m.quit()
+		}
+		if m.palette != nil {
+			return m, m.paletteInput(msg)
+		}
+		if key.Matches(msg, paletteKey) {
+			switch s := m.top().(type) {
+			case *publish:
+				if s.publishing {
+					return m, nil
+				}
+			case *removeDoc:
+				if s.removing {
+					return m, nil
+				}
+			}
+			if _, ok := m.top().(*publish); ok {
+				m.st.loadRecent()
+			}
+			m.st.usedPalette = true
+			m.palette = m.newPalette()
+			return m, nil
 		}
 		if !m.captured(msg) {
 			switch {
@@ -128,10 +173,18 @@ func (m *app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 	case tea.PasteMsg:
+		if m.palette != nil {
+			m.palette.query.paste(msg.Content)
+			m.palette.cursor = 0
+			return m, nil
+		}
 		if p, ok := m.top().(paster); ok {
 			return m, p.paste(msg.Content)
 		}
 	case openMsg:
+		if p, ok := msg.s.(*publish); ok {
+			p.openURL = m.st.deps.OpenURL
+		}
 		m.stack = append(m.stack, msg.s)
 		if i, ok := msg.s.(initer); ok {
 			return m, i.init()
@@ -162,7 +215,12 @@ func (m *app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	}
+	motion, focus := m.st.motion(), m.st.focused()
 	top, cmd := m.top().update(msg)
+	if motion != m.st.motion() || focus != m.st.focused() {
+		m.st.frameGeneration++
+		cmd = tea.Batch(cmd, m.st.nextFrame())
+	}
 	m.stack[len(m.stack)-1] = top
 	return m, cmd
 }
@@ -201,7 +259,11 @@ func (m *app) render() string {
 	if m.width == 0 {
 		return ""
 	}
-	m.st.banner = m.hasRoomForBanner()
+	if m.palette != nil {
+		return lipgloss.NewStyle().MaxWidth(m.width).MaxHeight(m.height).Render(m.palette.view(m.width, m.height))
+	}
+	m.st.banner = m.hasRoomForBanner() && !m.st.focused()
+	m.st.mood = dragonMood(m.top())
 	header, footer := m.header(), m.footer()
 	h := max(m.height-lipgloss.Height(header)-lipgloss.Height(footer), 0)
 	body := lipgloss.NewStyle().Width(m.width).Height(h).MaxHeight(h).Render(m.top().view(m.width, h))
@@ -264,7 +326,7 @@ func (m *app) bannerHeader() string {
 		}
 	}
 	side := lipgloss.NewStyle().MaxWidth(width).Render(strings.Join(info, "\n"))
-	block := lipgloss.JoinHorizontal(lipgloss.Center, logo(m.width), "   ", side)
+	block := lipgloss.JoinHorizontal(lipgloss.Center, m.st.logo(m.width), "   ", side)
 	return lipgloss.NewStyle().PaddingLeft(1).MaxWidth(m.width).Render(block) + "\n" + m.rule()
 }
 
@@ -307,7 +369,7 @@ func (m *app) footer() string {
 		if !m.captured(tea.KeyPressMsg{Code: 'q', Text: "q"}) {
 			bindings = append(bindings, exitKey)
 		}
-		bindings = append(bindings, quitKey)
+		bindings = append(bindings, paletteKey, quitKey)
 	}
 	m.help.Styles = helpStyles
 	out := m.rule() + "\n " + m.help.View(keyMap(bindings))

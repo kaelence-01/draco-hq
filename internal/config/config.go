@@ -18,6 +18,7 @@ import (
 
 // ProjectConfig holds the local paths and repo names for a project.
 type ProjectConfig struct {
+	Favorite           bool   `yaml:"favorite,omitempty"`
 	BackendPath        string `yaml:"backend_path,omitempty"`
 	BackendRepo        string `yaml:"backend_repo,omitempty"`
 	FrontendPath       string `yaml:"frontend_path,omitempty"`
@@ -415,9 +416,12 @@ type Config struct {
 	// Stack-specific, so config, never compiled in (P-008).
 	DeployChecklist []string `yaml:"deploy_checklist,omitempty"`
 
-	// Theme is the visual mode's theme (ansi, alto-contraste, mono); empty
-	// is ansi.
-	Theme string `yaml:"theme,omitempty"`
+	// Visual preferences. Empty Theme follows the terminal palette.
+	ReduceMotion bool   `yaml:"reduce_motion,omitempty"`
+	FocusMode    bool   `yaml:"focus_mode,omitempty"`
+	HideTips     bool   `yaml:"hide_tips,omitempty"`
+	DisplayName  string `yaml:"display_name,omitempty"`
+	Theme        string `yaml:"theme,omitempty"`
 }
 
 // ResolveDeployChecklist returns project > global > nil (the builder's default).
@@ -537,6 +541,10 @@ func mergeMissing(cfg, fileCfg *Config) {
 	if cfg.Profiles == nil {
 		cfg.Profiles = fileCfg.Profiles
 	}
+	cfg.ReduceMotion = fileCfg.ReduceMotion
+	cfg.FocusMode = fileCfg.FocusMode
+	cfg.HideTips = fileCfg.HideTips
+	cfg.DisplayName = fileCfg.DisplayName
 	if cfg.Theme == "" {
 		cfg.Theme = fileCfg.Theme
 	}

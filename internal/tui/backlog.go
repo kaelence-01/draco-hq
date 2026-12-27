@@ -41,7 +41,7 @@ func newBacklogForm(st *state) *backlogForm {
 func (f *backlogForm) build() *huh.Form {
 	var what []huh.Field
 	if f.st.cfg != nil && len(f.st.cfg.Projects) > 0 {
-		what = append(what, huh.NewSelect[string]().Title("Proyecto").Options(huh.NewOptions(f.st.cfg.ProjectNames()...)...).Value(&f.project))
+		what = append(what, huh.NewSelect[string]().Title("Proyecto").Options(huh.NewOptions(projectOrder(f.st.cfg)...)...).Value(&f.project))
 	}
 	what = append(what,
 		huh.NewSelect[string]().Title("Repos").Options(
